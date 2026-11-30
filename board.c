@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// board initialation
+// board initialisation
 uint64_t pieces[2][6] = {0};
 enum { WHITE, BLACK };
 enum { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
@@ -18,6 +18,14 @@ enum { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
 int add_piece(int colour, int piece, int sq) {
   return pieces[colour][piece] |= 1ULL << sq;
 }
+
+/**
+ * Removes a piece from a given bitboard
+
+ * @param color Player colour (WHITE or BLACK).
+ * @param piece Piece type (PAWN through KING).
+ * @param sq    Board square (0-63).
+ */
 int remove_piece(int colour, int piece, int sq) {
   return pieces[colour][piece] &= (1ULL << sq);
 }
@@ -28,15 +36,30 @@ int remove_piece(int colour, int piece, int sq) {
  * @param fenboard The imported Fen string.
  */
 int from_fen(const char *fenboard) {
-  int counter;
-  for (int i = 0; i < strlen(fenboard); i++) {
-    // uppercase black else white
-    int colour;
-    int piece;
+  int sq = 0;                  // square number, zero based
+  uint64_t pieces[2][6] = {0}; // clears board
+  int temp = strlen(fenboard);
+  for (int i = 0; i < temp; i++) {
+    // uppercase white else black
     char c = fenboard[i];
-    if (isalpha((unsigned char)c)) {
-      colour = isupper((unsigned char)c) ? BLACK : WHITE;
+
+    if (c == ' ')
+      break; // end of the piece placement in fen
+    if (c == '/')
+      continue; // dont need so iterate any more
+
+    if (c >= '1' && c <= '8') {
+      sq += c - '0';
+      if (sq > 64)
+        return 1;
+      continue;
     }
+
+    if (!isalpha((unsigned char)c))
+      return 1; // unknown character
+
+    int colour = isupper((unsigned char)c) ? WHITE : BLACK;
+    int piece;
     switch (tolower((unsigned char)c)) {
     case 'k':
       piece = KING;
@@ -59,9 +82,14 @@ int from_fen(const char *fenboard) {
     default:
       return 1;
     }
-    add_piece(colour, piece, sq);
-    return 0;
+    // ^56 places it where fen expects bc fen is a8 based(fuck you)
+    if (sq > 63)
+      return 1;
+    add_piece(colour, piece, sq ^ 56);
+    sq++;
   }
+
+  return sq == 64 ? 0 : 1; // are all squares done?
 }
 /**
  * Returns the board state using FEN notation
@@ -76,7 +104,7 @@ int main() {
   /* const char *initialstate = */
   /*     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"; */
   // TESTING
-  uint64_t pieces[2][6] = {
+  pieces = {
       [WHITE] =
           {
               [PAWN] = 0x000000001008E700ULL,
@@ -96,7 +124,7 @@ int main() {
               [KING] = 0x4000000000000000ULL,
           },
   };
-  printf(to_fen(pieces));
+  printf("%s\n", to_fen(pieces));
   // END OF TESTING
   return 0;
 }
