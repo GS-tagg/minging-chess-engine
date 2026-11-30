@@ -5,6 +5,8 @@
 #include <string.h>
 
 // board initialisation
+// im using bitboards because it means that i can do operations on the entire
+// chunk of memory at once, instead of iterating through an array
 uint64_t pieces[2][6] = {0};
 enum { WHITE, BLACK };
 enum { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
@@ -29,6 +31,24 @@ int add_piece(int colour, int piece, int sq) {
  */
 int remove_piece(int colour, int piece, int sq) {
   return pieces[colour][piece] &= (1ULL << sq);
+}
+
+/**
+ *Gets the piece on a given square
+ * @param sq Board square (0-63)
+ */
+int getpiece(int sq, int *colour) {
+  uint64_t mask = 1ULL << sq;
+
+  for (int c = 0; c < 2; c++) {
+    for (int p = 0; p < 6; p++) {
+      if (pieces[c][p] & mask) {
+        *colour = c;
+        return p;
+      }
+    }
+  }
+  return -1;
 }
 
 /**
@@ -95,12 +115,39 @@ int from_fen(const char *fenboard) {
 /**
  * Returns the board state using FEN notation
  */
-/* const char *to_fen(uint64_t currentboard[2][6]) { */
-/*   int pointer = 0; */
-/*   char fen[128]; // 128 is larger than the max fen size */
+const char *to_fen(void) {
+  int pointer = 0;
+  const char piece_chars[] = "pnbrqk"; // pieces
+  char fen[128];                       // 128 is larger than the max fen size
+  for (int row = 7; row >= 0; row--) { // column
+    int empty = 0;
 
-/*   return 0; */
-/* } */
+    for (int col = 0; col < 8; col++) {
+      int sq = row * 8 + col;
+      int colour;
+      int piece = getpiece(sq, &colour);
+
+      if (piece == -1) {
+        empty++;
+        continue;
+      }
+
+      if (empty) {
+        fen[pointer++] = '0' + empty;
+        empty = 0;
+      }
+      char c = piece_chars[piece];
+      fen[pointer++] = colour == WHITE ? toupper(c) : c;
+    }
+    if (empty)
+      fen[pointer++] = '0' + empty;
+
+    if (row > 0)
+      fen[pointer++] == '/';
+  }
+  fen[pointer] = '\0';
+  return fen;
+}
 int main(void) {
   const char *fen =
       "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7";
@@ -113,6 +160,8 @@ int main(void) {
   for (int c = 0; c < 2; c++)   // colours
     for (int p = 0; p < 6; p++) // pieces
       printf("pieces[%d][%d] = 0x%016" PRIX64 "\n", c, p, pieces[c][p]);
-  // prix64 is a platform specific formatting macro,
+  // prix64 is a platform specific formatting macro
+
+  printf("%s\n", to_fen());
   return 0;
 }
