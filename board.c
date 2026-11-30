@@ -110,8 +110,8 @@ int main(void) {
     return 1;
   }
 
-  for (int c = 0; c < 2; c++)
-    for (int p = 0; p < 6; p++)
+  for (int c = 0; c < 2; c++)   // colours
+    for (int p = 0; p < 6; p++) // pieces
       printf("pieces[%d][%d] = 0x%016" PRIX64 "\n", c, p, pieces[c][p]);
   // prix64 is a platform specific formatting macro,
   return 0;
