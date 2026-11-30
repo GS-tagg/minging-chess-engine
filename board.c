@@ -1,4 +1,5 @@
 #include <ctype.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,8 +37,8 @@ int remove_piece(int colour, int piece, int sq) {
  * @param fenboard The imported Fen string.
  */
 int from_fen(const char *fenboard) {
-  int sq = 0;                  // square number, zero based
-  uint64_t pieces[2][6] = {0}; // clears board
+  int sq = 0;                       // square number, zero based
+  memset(pieces, 0, sizeof pieces); // clears board within boards bounds2
   int temp = strlen(fenboard);
   for (int i = 0; i < temp; i++) {
     // uppercase white else black
@@ -94,37 +95,24 @@ int from_fen(const char *fenboard) {
 /**
  * Returns the board state using FEN notation
  */
-const char *to_fen(uint64_t currentboard[2][6]) {
-  int pointer = 0;
-  char fen[128]; // 128 is larger than the max fen size
+/* const char *to_fen(uint64_t currentboard[2][6]) { */
+/*   int pointer = 0; */
+/*   char fen[128]; // 128 is larger than the max fen size */
 
-  return 0;
-}
-int main() {
-  /* const char *initialstate = */
-  /*     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"; */
-  // TESTING
-  pieces = {
-      [WHITE] =
-          {
-              [PAWN] = 0x000000001008E700ULL,
-              [KNIGHT] = 0x0000000000240000ULL,
-              [BISHOP] = 0x0000000004000004ULL,
-              [ROOK] = 0x0000000000000021ULL,
-              [QUEEN] = 0x0000000000000008ULL,
-              [KING] = 0x0000000000000040ULL,
-          },
-      [BLACK] =
-          {
-              [PAWN] = 0x00E7081000000000ULL,
-              [KNIGHT] = 0x0000240000000000ULL,
-              [BISHOP] = 0x0400000400000000ULL,
-              [ROOK] = 0x2100000000000000ULL,
-              [QUEEN] = 0x0800000000000000ULL,
-              [KING] = 0x4000000000000000ULL,
-          },
-  };
-  printf("%s\n", to_fen(pieces));
-  // END OF TESTING
+/*   return 0; */
+/* } */
+int main(void) {
+  const char *fen =
+      "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7";
+
+  if (from_fen(fen) != 0) {
+    fprintf(stderr, "invalid FEN\n");
+    return 1;
+  }
+
+  for (int c = 0; c < 2; c++)
+    for (int p = 0; p < 6; p++)
+      printf("pieces[%d][%d] = 0x%016" PRIX64 "\n", c, p, pieces[c][p]);
+  // prix64 is a platform specific formatting macro,
   return 0;
 }
