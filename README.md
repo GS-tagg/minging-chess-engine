@@ -21,6 +21,7 @@ Requires a c compiler, if you dont have one, why are you on github look in the r
 ./build.sh
 ```
 builds the program to a /testing/ directory
+this will change when a proper release version of this project is ready.
 
 ## Notes
 
