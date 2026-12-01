@@ -18,7 +18,7 @@ Written according to UCI standards
   - [ ] search strategy
     - [ ] Alpha-beta (minimax with pruning)
     - [ ] Monte-Carlo tree search
-the above will both be implemented and tested
+    - Both will be implemented and tested, then compared.
   - [ ] Alpha-beta enhancements
     - [ ] Iterative deepening
     - [ ] Quiescence search
