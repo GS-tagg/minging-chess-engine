@@ -10,12 +10,30 @@ Written according to UCI standards
 - [x] FEN output (`to_fen`)
 - [x] Attack generation for all pieces (`attacks.c`)
 - [ ] Legal move generation
-- [ ] Search
-- [ ] Evaluation
+  - [ ] En Passant
+  - [ ] Castling
+  - [ ] Promotion
 - [ ] UCI interface
+- [ ] Search
+  - [ ] search strategy
+    - [ ] Alpha-beta (minimax with pruning)
+    - [ ] Monte-Carlo tree search
+    the above will both be implemented and tested
+  - [ ] Alpha-beta enhancements
+    - [ ] Iterative deepening
+    - [ ] Quiescence search
+    - [ ] Move ordering (MVV-LVA, killer moves)
+    - [ ] Transposition table
+- [ ] Evaluation
+  - [ ] Material count
+  - [ ] Piece-square tables
+  - [ ] King safety
+  - [ ] Pawn structure
+  - [ ] SPSA implementation to determine optimal Weighting
+
 
 ## Build
-
+ 
 Requires a c compiler, if you dont have one, why are you on github look in the releases tab
 ```sh
 ./build.sh
