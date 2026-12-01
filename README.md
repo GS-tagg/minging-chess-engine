@@ -30,7 +30,7 @@ Written according to UCI standards
   - [ ] King safety
   - [ ] Pawn structure
   - [ ] SPSA implementation to determine optimal Weighting
-
+- [ ] Using premade openings
 
 ## Build
  
