@@ -31,6 +31,7 @@ Written according to UCI standards
   - [ ] Pawn structure
   - [ ] SPSA implementation to determine optimal Weighting
 - [ ] Using premade openings
+- [ ] Benchmarking/Qol tools (copying the stockfish toolset)
 
 ## Build
  
