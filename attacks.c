@@ -71,53 +71,80 @@ Bitboard pawn_pushes(Bitboard b, Bitboard empty, int colour) {
   return one | (((one & ROW_6) >> 8) & empty);
 }
 
-/**
- * Returns a bitboard containing all possible knight moves.
- * Does not check whether move is valid, only include bounds checking
- *
- *@param b the bitboard of knights
- */
+// direction
+enum { N, S, E, W, NE, NW, SE, SW };
 
-Bitboard knight_targets(uint64_t b) {
-  // the moves represented as a series of bitshifts
-  return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
-         ((b << 10) & ~(COLUMN_A | COLUMN_B)) |
-         ((b << 6) & ~(COLUMN_G | COLUMN_H)) |
-         ((b >> 6) & ~(COLUMN_A | COLUMN_B)) |
-         ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
-         ((b >> 17) & ~COLUMN_H);
+/**
+ * returns a bitboard that has bee 'slided' in one direction
+ *
+ * @param b The bitboard of pieces
+ * @param dir The Direction to step the board in
+ */
+static Bitboard step(Bitboard b, int dir) {
+  switch (dir) {
+  case N:
+    return b << 8;
+  case S:
+    return b >> 8;
+  case E:
+    return (b << 1) & ~COLUMN_A;
+  case W:
+    return (b >> 1) & ~COLUMN_H;
+  case NE:
+    return (b << 9) & ~COLUMN_A;
+  case NW:
+    return (b << 7) & ~COLUMN_H;
+  case SE:
+    return (b >> 7) & ~COLUMN_A;
+  default:
+    return (b >> 9) & ~COLUMN_H; // SW
+  }
+}
+/**
+ * Casts a ray, similar to raymarching, just in the bitboard form
+ * This marches a ray from a point until it meets an occupied square, at which
+ * point it stops, all steps are attacks
+ *
+ * @param pieces The bitboard of the pieces being stepped
+ * @param occupied The bitboard of all occupied squares
+ * @param dir The direction the ray is being cast in (cardinal & intercardinal)
+ */
+static Bitboard ray(Bitboard pieces, Bitboard occupied, int dir) {
+  Bitboard attacks = 0, wave = pieces;
+  while ((wave = step(wave, dir)) != 0) {
+    attacks |= wave;
+    wave &= ~occupied;
+  }
+  return attacks;
 }
 
 /**
- * Returns a bitboard containing all possible knight moves.
- * Does not check whether move is valid, only include bounds checking
+ * returns a bitboard that has all rook moves highlighted
  *
- *@param b the bitboard of knights
+ * @param b The bitboard of pieces
+ * @param occ The bitboard of occupied spots
  */
-
-Bitboard knight_targets(uint64_t b) {
-  // the moves represented as a series of bitshifts
-  return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
-         ((b << 10) & ~(COLUMN_A | COLUMN_B)) |
-         ((b << 6) & ~(COLUMN_G | COLUMN_H)) |
-         ((b >> 6) & ~(COLUMN_A | COLUMN_B)) |
-         ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
-         ((b >> 17) & ~COLUMN_H);
+Bitboard rook_targets(Bitboard b, Bitboard occ) {
+  return ray(b, occ, N) | ray(b, occ, S) | ray(b, occ, E) | ray(b, occ, W);
 }
 
 /**
- * Returns a bitboard containing all possible knight moves.
- * Does not check whether move is valid, only include bounds checking
+ * returns a bitboard that has all bishop moves highlighted
  *
- *@param b the bitboard of knights
+ * @param b The bitboard of pieces
+ * @param occ The bitboard of occupied spots
  */
+Bitboard bishop_targets(Bitboard b, Bitboard occ) {
+  return ray(b, occ, NE) | ray(b, occ, NW) | ray(b, occ, SE) | ray(b, occ, SW);
+}
 
-Bitboard knight_targets(uint64_t b) {
-  // the moves represented as a series of bitshifts
-  return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
-         ((b << 10) & ~(COLUMN_A | COLUMN_B)) |
-         ((b << 6) & ~(COLUMN_G | COLUMN_H)) |
-         ((b >> 6) & ~(COLUMN_A | COLUMN_B)) |
-         ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
-         ((b >> 17) & ~COLUMN_H);
+/**
+ * returns a bitboard that has all queen moves highlighted
+ *
+ * @param b The bitboard of pieces
+ * @param occ The bitboard of occupied spots
+ */
+Bitboard queen_targets(Bitboard b, Bitboard occ) {
+  return rook_targets(b, occ) |
+         bishop_targets(b, occ); // reusing the rook & bishop
 }
