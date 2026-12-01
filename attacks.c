@@ -1,4 +1,12 @@
 #include "attacks.h"
+/*
+This file does not cover the individual pieces and how they attack.
+Instead they aid in things like detecting vulnerabilities in a position or wtv.
+This is also useful in determining things like:
+'is my king under check or checkmate?'
+
+
+ */
 
 /**
  * Returns a bitboard containing all possible knight moves.
