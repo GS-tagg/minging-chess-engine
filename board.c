@@ -118,7 +118,8 @@ int from_fen(const char *fenboard) {
 const char *to_fen(void) {
   int pointer = 0;
   const char piece_chars[] = "pnbrqk"; // pieces
-  char fen[128];                       // 128 is larger than the max fen size
+  static char fen[128]; // 128 is larger than the max fen size, i sstatic to
+                        // make compiler stfu
   for (int row = 7; row >= 0; row--) { // column
     int empty = 0;
 
@@ -143,11 +144,37 @@ const char *to_fen(void) {
       fen[pointer++] = '0' + empty;
 
     if (row > 0)
-      fen[pointer++] == '/';
+      fen[pointer++] = '/';
   }
   fen[pointer] = '\0';
   return fen;
 }
+
+// essentially an out of bounds check, i dont know if shifting it like this is
+// more efficient but it took less time to write
+#define COLUMN_A 0x0101010101010101ULL
+#define COLUMN_B (COLUMN_A << 1)
+#define COLUMN_G (COLUMN_A << 6)
+#define COLUMN_H (COLUMN_A << 7)
+
+/**
+ * Returns a bitboard containing all possible knight moves.
+ * Does not check whether move is valid, only include bounds checking
+ *
+ *@param b the bitboard of knights
+ */
+
+uint64_t knight_targets(uint64_t b) {
+  // the moves represented as a series of bitshifts
+  return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
+         ((b << 10) & ~(COLUMN_A | COLUMN_B)) |
+         ((b << 6) & ~(COLUMN_G | COLUMN_H)) |
+         ((b >> 6) & ~(COLUMN_A | COLUMN_B)) |
+         ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
+         ((b >> 17) & ~COLUMN_H);
+}
+/* uint64_t moves = knight_targets(pieces[WHITE][KNIGHT]) & ~own_occupied; */
+
 int main(void) {
   const char *fen =
       "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7";
