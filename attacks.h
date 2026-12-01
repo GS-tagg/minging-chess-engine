@@ -5,7 +5,8 @@
 // attacks.c
 #include <stdint.h>
 
-typedef uint64_t Bitboard;
+typedef uint64_t Bitboard; // done for readability
+
 enum { WHITE, BLACK };
 
 #define COLUMN_A 0x0101010101010101ULL
