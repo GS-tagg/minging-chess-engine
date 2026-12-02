@@ -4,6 +4,25 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef uint16_t Move;
+#define MOVE(from, to, flags) ((Move)((from) | ((to) << 6) | ((flags) << 12)))
+#define FROM(m) ((m) & 63)
+#define TO(m) (((m) >> 6) & 63)
+#define FLAGS(m) ((m) >> 12)
+// fits in the last 6 bytes of 'moves'
+enum {
+  QUIET = 0,
+  DOUBLE_PUSH = 1,
+  KING_CASTLE = 2,
+  QUEEN_CASTLE = 3,
+  CAPTURE = 4,
+  EP_CAPTURE = 5,
+  PROMO_N = 8,
+  PROMO_B = 9,
+  PROMO_R = 10,
+  PROMO_Q = 11, // + 4 for capture
+};
+
 // maximum moves (that i found on google) is 218 so this is a buffer more than
 // that
 typedef struct {
@@ -28,18 +47,3 @@ typedef struct {
   int halfmove, fullmove; // halfmove is one thing, 'e5pe6' but a fullmove is
                           // both sides moves together, stupid distinction
 } Boardstate;
-
-typedef uint16_t Move;
-#define MOVE(from, to, flags) ((Move)((from) | ((to) << 6) | ((flags) << 12)))
-#define FROM(m) ((m) & 63)
-#define TO(m) (((m) >> 6) & 63)
-#define FLAGS(m) ((m) >> 12)
-
-/* int is_square_attacked(int sq, Bitboard occ){ */
-/*     // attacked if any of these overlap with real enemy pieces */
-/*     rook_from(sq, occ) & (enemy_rooks | enemy_queens) bishop_from(sq, occ) &
- */
-/*     (enemy_bishops | enemy_queens) knight_from(sq) & */
-/*     enemy_knights king_from(sq) & enemy_king pawn_attacks(1ULL << sq, us) &
- */
-/*     enemy_pawns} */
