@@ -3,13 +3,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "types.h"
 
 // board initialisation
 // im using bitboards because it means that i can do operations on the entire
 // chunk of memory at once, instead of iterating through an array
-uint64_t pieces[2][6] = {0};
-enum { WHITE, BLACK };
-enum { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
+Bitboard pieces[2][6] = {0};
+
 
 /**
  * Adds a piece to a player's bitboard.
@@ -38,7 +38,7 @@ int remove_piece(int colour, int piece, int sq) {
  * @param sq Board square (0-63)
  */
 int getpiece(int sq, int *colour) {
-  uint64_t mask = 1ULL << sq;
+  Bitboard mask = 1ULL << sq;
 
   for (int c = 0; c < 2; c++) {
     for (int p = 0; p < 6; p++) {
@@ -173,7 +173,7 @@ uint64_t knight_targets(uint64_t b) {
          ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
          ((b >> 17) & ~COLUMN_H);
 }
-/* uint64_t moves = knight_targets(pieces[WHITE][KNIGHT]) & ~own_occupied; */
+/* Bitboard moves = knight_targets(pieces[WHITE][KNIGHT]) & ~own_occupied; */
 
 int main(void) {
   const char *fen =

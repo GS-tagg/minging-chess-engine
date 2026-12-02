@@ -4,19 +4,10 @@
 // this header is here to allow other c files to touch the functions in
 // attacks.c
 #include <stdint.h>
+#include "types.h"
 
-typedef uint64_t Bitboard; // done for readability
 
-enum { WHITE, BLACK };
-
-#define COLUMN_A 0x0101010101010101ULL
-#define COLUMN_B (COLUMN_A << 1)
-#define COLUMN_G (COLUMN_A << 6)
-#define COLUMN_H (COLUMN_A << 7)
-#define ROW_3 (0xFFULL << 16)
-#define ROW_6 (0xFFULL << 40)
-
-// excessive for small personal projects but i started early and im not stopping
+// excessive commenting for small personal projects but i started early and im not stopping
 
 
 /**
@@ -37,4 +28,47 @@ Bitboard pawn_attacks(Bitboard pawns, int colour);
  * @param colour The colour of the pieces being moved
  */
 Bitboard pawn_pushes(Bitboard pawns, Bitboard empty, int colour);
+
+/** Fills the knight and king lookup tables. Call once at startup. */
+void init_attacks(void);
+
+/**
+ * Returns the squares a knight on `sq` attacks.
+ *
+ * @param sq Square index (a1 = 0 .. h8 = 63)
+ * @return   Bitboard of attacked squares (includes squares holding your own pieces)
+ */
+Bitboard knight_from(int sq);
+
+/**
+ * Returns the squares a king on `sq` attacks.
+ *
+ * @param sq Square index (a1 = 0 .. h8 = 63)
+ * @return   Bitboard of attacked squares (includes squares holding your own pieces)
+ */
+Bitboard king_from(int sq);
+
+/**
+ * Returns the squares attacked by a single piece
+ *
+ * @param sq  Square index (a1 = 0 .. h8 = 63)
+ * @param occ Bitboard of all occupied squares (blockers)
+ * @return    Bitboard of attacked squares, including the first blocker in each
+ * direction
+ */
+Bitboard rook_from(int sq, Bitboard occ);
+
+/** @copydoc rook_from */
+Bitboard bishop_from(int sq, Bitboard occ);
+
+/** @copydoc rook_from */
+Bitboard queen_from(int sq, Bitboard occ);
+
+/** Returns the index of the lowest set bit and clears it. `*b` must be nonzero. */
+static inline int pop_lsb(Bitboard *b) {
+  int sq = __builtin_ctzll(*b);
+  *b &= *b - 1;
+  return sq;
+}
+
 #endif
