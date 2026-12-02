@@ -18,21 +18,6 @@ enum { WHITE, BLACK };
 
 // excessive for small personal projects but i started early and im not stopping
 
-/**
- * Returns a bitboard containing all possible knight moves.
- * Does not check whether move is valid, only include bounds checking
- *
- *@param b The bitboard of knights
- */
-Bitboard knight_targets(Bitboard knights);
-
-/**
- * Returns a bitboard containing all possible king moves.
- * Does not check whether move is valid, only include bounds checking
- *
- * @param b The bitboard of the king
- */
-Bitboard king_targets(Bitboard kings);
 
 /**
  * Returns a bitboard containing all possible pawn attacks.
@@ -52,29 +37,4 @@ Bitboard pawn_attacks(Bitboard pawns, int colour);
  * @param colour The colour of the pieces being moved
  */
 Bitboard pawn_pushes(Bitboard pawns, Bitboard empty, int colour);
-
-/**
- * returns a bitboard that has all rook moves true
- *
- * @param b The bitboard of pieces
- * @param occ The bitboard of occupied spots
- */
-Bitboard rook_targets(Bitboard rooks, Bitboard occupied);
-
-/**
- * returns a bitboard that has all bishop moves highlighted
- *
- * @param b The bitboard of pieces
- * @param occ The bitboard of occupied spots
- */
-Bitboard bishop_targets(Bitboard bishops, Bitboard occupied);
-
-/**
- * returns a bitboard that has all queen moves highlighted
- *
- * @param b The bitboard of pieces
- * @param occ The bitboard of occupied spots
- */
-Bitboard queen_targets(Bitboard queens, Bitboard occupied);
-
 #endif

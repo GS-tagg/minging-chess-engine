@@ -6,6 +6,11 @@ This is also useful in determining things like:
 'is my king under check or checkmate?'
  */
 
+// these are never dependant on any enemy pieces so can be precomputed in
+// init_attacks and applied regardless of gamestate
+Bitboard KNIGHT_TABLE[64];
+Bitboard KING_TABLE[64];
+
 Bitboard knight_targets(Bitboard b) {
   // the moves represented as a series of bitshifts
   return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
@@ -54,6 +59,7 @@ enum { N, S, E, W, NE, NW, SE, SW };
  *
  * @param b The bitboard of pieces
  * @param dir The Direction to step the board in
+ * @return The bitboard with every piece moved one square
  */
 static Bitboard step(Bitboard b, int dir) {
   switch (dir) {
@@ -79,10 +85,14 @@ static Bitboard step(Bitboard b, int dir) {
  * Casts a ray, similar to raymarching, just in the bitboard form
  * This marches a ray from a point until it meets an occupied square, at which
  * point it stops, all steps are attacks
+ * TODO: move this to a single mask made once as startup
  *
  * @param pieces The bitboard of the pieces being stepped
  * @param occupied The bitboard of all occupied squares
  * @param dir The direction the ray is being cast in (cardinal & intercardinal)
+ * @return The bitboard of every square the ray reaches in `dir`, including the
+ *         first occupied square it hits (a possible capture), but nothing
+ *         past it. The starting squares are not included.
  */
 static Bitboard ray(Bitboard pieces, Bitboard occupied, int dir) {
   Bitboard attacks = 0, wave = pieces;
@@ -104,4 +114,31 @@ Bitboard bishop_targets(Bitboard b, Bitboard occ) {
 Bitboard queen_targets(Bitboard b, Bitboard occ) {
   return rook_targets(b, occ) |
          bishop_targets(b, occ); // reusing the rook & bishop
+}
+
+/**
+ * Precomputes the king and knights moves, as they never change due to other
+ * pieces
+ */
+void init_attacks(void) {
+  for (int s = 0; s < 64; s++) {
+    KNIGHT_TABLE[s] = knight_targets(1ULL << s);
+    KING_TABLE[s] = king_targets(1ULL << s);
+  }
+}
+
+Bitboard knight_from(int sq) { return KNIGHT_TABLE[sq]; }
+
+Bitboard king_from(int sq) { return KING_TABLE[sq]; }
+
+Bitboard rook_from(int sq, Bitboard occ) {
+  return rook_targets(1ULL << sq, occ);
+}
+
+Bitboard bishop_from(int sq, Bitboard occ) {
+  return bishop_targets(1ULL << sq, occ);
+}
+
+Bitboard queen_from(int sq, Bitboard occ) {
+  return queen_targets(1ULL << sq, occ);
 }
