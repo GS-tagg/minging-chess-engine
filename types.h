@@ -15,8 +15,7 @@ enum { WHITE, BLACK };
 // piece types, used as the second index of the pieces array
 enum { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
 
-// columns (files). Used to mask off squares that a shift would wrap around the
-// edge of the board onto.
+// columns (files). Used to mask off wrapping moves (like a king moving from a1 to h8 in one move)
 #define COLUMN_A 0x0101010101010101ULL
 #define COLUMN_B (COLUMN_A << 1)
 #define COLUMN_C (COLUMN_A << 2)
