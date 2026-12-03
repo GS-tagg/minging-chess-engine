@@ -1,68 +1,19 @@
 #include "attacks.h"
+#include "movegen.h"
 #include "types.h"
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef uint16_t Move;
-#define MOVE(from, to, flags) ((Move)((from) | ((to) << 6) | ((flags) << 12)))
-#define FROM(m) ((m) & 63)
-#define TO(m) (((m) >> 6) & 63)
-#define FLAGS(m) ((m) >> 12)
-
-#define NO_EP 64
-
-// VVV flags
-
-enum {
-  QUIET = 0,
-  DOUBLE_PUSH = 1,
-  KING_CASTLE = 2,
-  QUEEN_CASTLE = 3,
-  CAPTURE = 4,
-  EP_CAPTURE = 5,
-  PROMO_N = 8,
-  PROMO_B = 9,
-  PROMO_R = 10,
-  PROMO_Q = 11,
-};
-
-// maximum moves (that i found on google) is 218 so this is a buffer more than
-// that
-typedef struct {
-  uint16_t moves[256];
-  /*
-    this uint16 is broken up into the following:
-    bit 1-6: piece origin
-    bit 7-12: piece goal
-    bit 13-16: is castle or promotion enum
-   */
-  int count;
-} MoveList;
 // inline for performance, doesnt check for out of bounds
 static inline void add_move(MoveList *list, int from, int to, int flags) {
   list->moves[list->count++] = MOVE(from, to, flags);
 }
 
-// TODO: migrate multiple uint8_t together. side 1b, ep_sq 6b
-typedef struct {
-  Bitboard pieces[2][6];    // every bitboard
-  Bitboard occupied[2];     // all white pieces, and all place pieces
-  Bitboard all;             // global occupancy
-  int8_t side;              // the side moving
-  int8_t en_passant_square; // pretty descriptive
-  enum { WK = 1, WQ = 2, BK = 4, BQ = 8 }; // queenside or kingside rook
-  uint8_t castle; // could be squished smaller but that would overcomplicate
-  int halfmove, fullmove; // halfmove is one thing, 'e5pe6' but a fullmove is
-                          // both sides moves together, stupid distinction
-} Boardstate;
-
 // turns the attacked pieces into a series of moves to go into movelist
 static void emit(const Boardstate *pos, MoveList *list, int from,
                  Bitboard targets) {
-  Bitboard enemy =
-      pos->occupied[!pos->side]; // -> accesses a member variable from a struct
-                                 // instead of doing (*pos).side, different
-                                 // syntax to other languages bc i like this
+  Bitboard enemy = pos->occupied[!pos->side];
+  targets &= ~pos->pieces[!pos->side][KING];
   while (targets) {
     int to = pop_lsb(&targets);
     add_move(list, from, to, ((1ULL << to) & enemy) ? CAPTURE : QUIET);
@@ -84,6 +35,28 @@ int is_square_attacked(const Boardstate *pos, int sq, int by) {
          (bishop_from(sq, pos->all) & (p[BISHOP] | p[QUEEN]));
 }
 
+static uint8_t castle_mask[64];
+static bool castle_mask_initialized;
+
+static void init_castle_mask(void) {
+  for (int i = 0; i < 64; i++)
+    castle_mask[i] = 15;
+  castle_mask[0] = 15 & ~WQ;         // a1
+  castle_mask[7] = 15 & ~WK;         // h1
+  castle_mask[4] = 15 & ~(WK | WQ);  // e1
+  castle_mask[56] = 15 & ~BQ;        // a8
+  castle_mask[63] = 15 & ~BK;        // h8
+  castle_mask[60] = 15 & ~(BK | BQ); // e8
+  castle_mask_initialized = true;
+}
+
+uint8_t castle_rights_after_move(uint8_t rights, int from, int to) {
+  if (!castle_mask_initialized)
+    init_castle_mask();
+  return rights & castle_mask[from] & castle_mask[to];
+}
+
+// generates all moves, regardless of legality
 void generate_moves(const Boardstate *pos, MoveList *list) {
   int us = pos->side; // WHITE (0) or BLACK (1)
   int them = !us;     // the opponent
@@ -92,8 +65,10 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
 
   // kings
   Bitboard king = pos->pieces[us][KING];
-  int from = pop_lsb(&king);
-  emit(pos, list, from, king_from(from) & ~pos->occupied[us]);
+  while (king) {
+    int from = pop_lsb(&king);
+    emit(pos, list, from, king_from(from) & ~pos->occupied[us]);
+  }
   // knights
   Bitboard knights = pos->pieces[us][KNIGHT];
   while (knights) {
@@ -152,7 +127,7 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
   while (pawns) {
     int from = pop_lsb(&pawns);
     Bitboard atk = pawn_attacks(1ULL << from, us);
-    Bitboard caps = atk & pos->occupied[them];
+    Bitboard caps = atk & pos->occupied[them] & ~pos->pieces[them][KING];
     while (caps) {
       int to = pop_lsb(&caps);
       if ((1ULL << to) & promo_rank)
@@ -164,5 +139,33 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
     if (pos->en_passant_square != NO_EP &&
         (atk & (1ULL << pos->en_passant_square)))
       add_move(list, from, pos->en_passant_square, EP_CAPTURE);
+  }
+  if (us == WHITE) {
+    if ((pos->castle & WK) && !(pos->all & ((1ULL << 5) | (1ULL << 6))) &&
+        !is_square_attacked(pos, 4, BLACK) &&
+        !is_square_attacked(pos, 5, BLACK) &&
+        !is_square_attacked(pos, 6, BLACK))
+      add_move(list, 4, 6, KING_CASTLE);
+
+    if ((pos->castle & WQ) &&
+        !(pos->all & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))) &&
+        !is_square_attacked(pos, 4, BLACK) &&
+        !is_square_attacked(pos, 3, BLACK) &&
+        !is_square_attacked(pos, 2, BLACK))
+      add_move(list, 4, 2, QUEEN_CASTLE);
+  } else {
+    if ((pos->castle & BK) &&
+        !(pos->all & ((1ULL << 61) | (1ULL << 62))) &&
+        !is_square_attacked(pos, 60, WHITE) &&
+        !is_square_attacked(pos, 61, WHITE) &&
+        !is_square_attacked(pos, 62, WHITE))
+      add_move(list, 60, 62, KING_CASTLE);
+
+    if ((pos->castle & BQ) &&
+        !(pos->all & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))) &&
+        !is_square_attacked(pos, 60, WHITE) &&
+        !is_square_attacked(pos, 59, WHITE) &&
+        !is_square_attacked(pos, 58, WHITE))
+      add_move(list, 60, 58, QUEEN_CASTLE);
   }
 }

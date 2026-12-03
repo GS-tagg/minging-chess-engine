@@ -18,8 +18,8 @@ Bitboard pieces[2][6] = {0};
  * @param piece Piece type (PAWN through KING).
  * @param sq    Board square (0-63).
  */
-int add_piece(int colour, int piece, int sq) {
-  return pieces[colour][piece] |= 1ULL << sq;
+void add_piece(int colour, int piece, int sq) {
+  pieces[colour][piece] |= 1ULL << sq;
 }
 
 /**
@@ -29,8 +29,8 @@ int add_piece(int colour, int piece, int sq) {
  * @param piece Piece type (PAWN through KING).
  * @param sq    Board square (0-63).
  */
-int remove_piece(int colour, int piece, int sq) {
-  return pieces[colour][piece] &= (1ULL << sq);
+void remove_piece(int colour, int piece, int sq) {
+  pieces[colour][piece] &= ~(1ULL << sq);
 }
 
 /**
@@ -150,29 +150,6 @@ const char *to_fen(void) {
   return fen;
 }
 
-// essentially an out of bounds check, i dont know if shifting it like this is
-// more efficient but it took less time to write
-#define COLUMN_A 0x0101010101010101ULL
-#define COLUMN_B (COLUMN_A << 1)
-#define COLUMN_G (COLUMN_A << 6)
-#define COLUMN_H (COLUMN_A << 7)
-
-/**
- * Returns a bitboard containing all possible knight moves.
- * Does not check whether move is valid, only include bounds checking
- *
- *@param b the bitboard of knights
- */
-
-uint64_t knight_targets(uint64_t b) {
-  // the moves represented as a series of bitshifts
-  return ((b << 17) & ~COLUMN_A) | ((b << 15) & ~COLUMN_H) |
-         ((b << 10) & ~(COLUMN_A | COLUMN_B)) |
-         ((b << 6) & ~(COLUMN_G | COLUMN_H)) |
-         ((b >> 6) & ~(COLUMN_A | COLUMN_B)) |
-         ((b >> 10) & ~(COLUMN_G | COLUMN_H)) | ((b >> 15) & ~COLUMN_A) |
-         ((b >> 17) & ~COLUMN_H);
-}
 /* Bitboard moves = knight_targets(pieces[WHITE][KNIGHT]) & ~own_occupied; */
 
 int main(void) {
