@@ -4,34 +4,192 @@ A chess engine written in pure C.
 Written according to UCI standards
 
 ## Status
+All listed below are planned additions to the engine.
 
 - [x] Board state as bitboards (`pieces[colour][piece]`)
+
 - [x] FEN loading (`from_fen`)
+
 - [x] FEN output (`to_fen`)
+
 - [x] Attack generation for all pieces (`attacks.c`)
+
 - [x] Legal move generation
+(`movegen.c`)
+
   - [x] En Passant
-  - [ ] Castling
+
+  - [x] Castling
+
   - [x] Promotion
-- [ ] UCI interface
+
+- [x] UCI interface
+
 - [ ] Search
-  - [ ] search strategy
+
+  - [ ] Search strategies
+
     - [ ] Alpha-beta (minimax with pruning)
-    - [ ] Monte-Carlo tree search
-    - Both will be implemented and tested, then compared.
+
+    - [ ] Monte Carlo Tree Search (MCTS)
+
+      - [ ] UCT selection
+
+      - [ ] Progressive bias
+
+      - [ ] RAVE
+
+    - [ ] Hybrid alpha-beta and MCTS
+
+    - [ ] Compare search strategies
+
   - [ ] Alpha-beta enhancements
+
     - [ ] Iterative deepening
+
     - [ ] Quiescence search
-    - [ ] Move ordering (MVV-LVA, killer moves)
+
+    - [ ] Move ordering
+
+      - [ ] MVV-LVA
+
+      - [ ] Killer moves
+
+      - [ ] History heuristic
+
+      - [ ] Countermove heuristic
+
     - [ ] Transposition table
+
+    - [ ] Principal Variation Search (PVS)
+
+    - [ ] Aspiration windows
+
+    - [ ] Null-move pruning
+
+    - [ ] Late Move Reductions (LMR)
+
+    - [ ] Check extensions
+
+    - [ ] Time management
+
+  - [ ] Search diagnostics
+
+    - [ ] Nodes searched
+
+    - [ ] Nodes per second
+
+    - [ ] Effective branching factor
+
+    - [ ] Transposition table hit rate
+
+    - [ ] Principal variation output
+
 - [ ] Evaluation
+
   - [ ] Material count
+
   - [ ] Piece-square tables
+
   - [ ] King safety
+
   - [ ] Pawn structure
-  - [ ] SPSA implementation to determine optimal Weighting
-- [ ] Using premade openings
-- [ ] Benchmarking/Qol tools (copying the stockfish toolset)
+
+    - [ ] Doubled pawns
+
+    - [ ] Isolated pawns
+
+    - [ ] Backward pawns
+
+    - [ ] Passed pawns
+
+  - [ ] Piece activity
+
+    - [ ] Mobility
+
+    - [ ] Open and semi-open files
+
+    - [ ] Bishop pair
+
+    - [ ] Trapped pieces
+
+  - [ ] King attack evaluation
+
+  - [ ] Endgame-specific evaluation
+
+    - [ ] King activity
+
+    - [ ] Passed pawn advancement
+
+    - [ ] Opposition
+
+  - [ ] Tapered evaluation
+
+  - [ ] SPSA implementation to determine optimal weighting
+
+  - [ ] Automated evaluation tuning using self-play
+
+- [ ] Move generation and correctness
+
+  - [ ] Perft testing
+
+  - [ ] Divide output for perft
+
+  - [ ] Move generation regression tests
+
+  - [ ] Make/unmake move system
+
+  - [ ] Zobrist hashing
+
+  - [ ] Repetition detection
+
+  - [ ] Fifty-move rule
+
+  - [ ] Insufficient material detection
+
+- [ ] Opening book
+
+  - [ ] Load premade openings
+
+  - [ ] Opening book move selection
+
+  - [ ] Generate opening book from self-play
+
+- [ ] Endgame tablebases
+
+  - [ ] Basic endgame tablebase support
+
+  - [ ] Retrograde analysis
+
+  - [ ] Tablebase probing during search
+
+- [ ] Benchmarking, testing and Qol
+
+  - [ ] Perft benchmarks
+
+  - [ ] Fixed-node benchmarks
+
+  - [ ] Fixed-time benchmarks
+
+  - [ ] Self-play tournaments(fastchess)
+
+  - [ ] Elo estimation
+
+  - [ ] Compare search optimizations
+
+  - [ ] Compare evaluation improvements
+
+  - [ ] Automated parameter tuning
+
+  - [ ] UCI analysis output
+
+  - [ ] Search tree visualization(likely unnecessary)
+
+  - [ ] Position analysis tool
+
+  - [ ] Engine configuration options
+
+  - [ ] Save and load engine settings(likely unnecessary)
 
 ## Build
  
