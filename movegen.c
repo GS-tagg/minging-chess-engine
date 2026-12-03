@@ -1,7 +1,5 @@
 #include "attacks.h"
-#include "board.h"
 #include "types.h"
-#include <filesystem>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -69,4 +67,74 @@ static void emit(const Boardstate *pos, MoveList *list, int from,
   }
 }
 
-int generate_moves(const Boardstate *pos, MoveList *list) {}
+int is_square_attacked(const Boardstate *pos, int sq, int by) {
+  Bitboard bit = 1ULL << sq;
+  const Bitboard *p = pos->pieces[by];
+  // checks through every bitboatd
+  return (pawn_attacks(bit, !by) & p[PAWN]) || (knight_from(sq) & p[KNIGHT]) ||
+         (king_from(sq) & p[KING]) ||
+         (rook_from(sq, pos->all) & (p[ROOK] | p[QUEEN])) ||
+         (bishop_from(sq, pos->all) & (p[BISHOP] | p[QUEEN]));
+}
+
+void generate_moves(const Boardstate *pos, MoveList *list) {
+  int us = pos->side; // WHITE (0) or BLACK (1)
+  int them = !us;     // the opponent
+
+  // might be overly verbose, or not follow dry principles but it works
+
+  // kings
+  Bitboard king = pos->pieces[us][KING];
+  int from = pop_lsb(&king);
+  emit(pos, list, from, king_from(from) & ~pos->occupied[us]);
+  // knights
+  Bitboard knights = pos->pieces[us][KNIGHT];
+  while (knights) {
+    int from = pop_lsb(&knights);
+    emit(pos, list, from, knight_from(from) & ~pos->occupied[us]);
+  }
+  // rooks
+  Bitboard rooks = pos->pieces[us][ROOK];
+  while (rooks) {
+    int from = pop_lsb(&rooks);
+    emit(pos, list, from, rook_from(from, pos->all) & ~pos->occupied[us]);
+  }
+  // bishops
+  Bitboard bishops = pos->pieces[us][BISHOP];
+  while (bishops) {
+    int from = pop_lsb(&bishops);
+    emit(pos, list, from, bishop_from(from, pos->all) & ~pos->occupied[us]);
+  }
+  // queens
+  Bitboard queens = pos->pieces[us][QUEEN];
+  while (queens) {
+    int from = pop_lsb(&queens);
+    emit(pos, list, from, queen_from(from, pos->all) & ~pos->occupied[us]);
+  }
+  // pawns
+  Bitboard pawns = pos->pieces[us][PAWN];
+  Bitboard empty = ~pos->all, single, dbl, promo_rank;
+  int up;
+  if (us == WHITE) {
+    single = (pawns << 8) & empty;
+    dbl = ((single & ROW_3) << 8) & empty; // computed before popping
+    up = 8;
+    promo_rank = ROW_8;
+  } else {
+    single = (pawns >> 8) & empty;
+    dbl = ((single & ROW_6) >> 8) & empty;
+    up = -8;
+    promo_rank = ROW_1;
+  }
+  while (single) {
+    int to = pop_lsb(&single), from = to - up;
+    if ((1ULL << to) & promo_rank)
+      add_promotions(list, from, to, 0);
+    else
+      add_move(list, from, to, QUIET);
+  }
+  while (dbl) {
+    int to = pop_lsb(&dbl);
+    add_move(list, to - 2 * up, to, DOUBLE_PUSH);
+  }
+}
