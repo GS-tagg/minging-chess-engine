@@ -38,7 +38,7 @@ typedef struct {
    */
   int count;
 } MoveList;
-
+// inline for performance, doesnt check for out of bounds
 static inline void add_move(MoveList *list, int from, int to, int flags) {
   list->moves[list->count++] = MOVE(from, to, flags);
 }
@@ -63,7 +63,7 @@ static void emit(const Boardstate *pos, MoveList *list, int from,
       pos->occupied[!pos->side]; // -> accesses a member variable from a struct
                                  // instead of doing (*pos).side, different
                                  // syntax to other languages bc i like this
-  whlie(targets) {
+  while (targets) {
     int to = pop_lsb(&targets);
     add_move(list, from, to, ((1ULL << to) & enemy) ? CAPTURE : QUIET);
   }
