@@ -12,7 +12,7 @@ Written according to UCI standards
 - [x] Legal move generation
   - [x] En Passant
   - [ ] Castling
-  - [ ] Promotion
+  - [x] Promotion
 - [ ] UCI interface
 - [ ] Search
   - [ ] search strategy
