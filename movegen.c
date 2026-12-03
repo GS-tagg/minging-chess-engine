@@ -9,6 +9,8 @@ typedef uint16_t Move;
 #define TO(m) (((m) >> 6) & 63)
 #define FLAGS(m) ((m) >> 12)
 
+#define NO_EP 64
+
 // VVV flags
 
 enum {
@@ -21,7 +23,7 @@ enum {
   PROMO_N = 8,
   PROMO_B = 9,
   PROMO_R = 10,
-  PROMO_Q = 11, // + 4 for capture
+  PROMO_Q = 11,
 };
 
 // maximum moves (that i found on google) is 218 so this is a buffer more than
@@ -32,7 +34,7 @@ typedef struct {
     this uint16 is broken up into the following:
     bit 1-6: piece origin
     bit 7-12: piece goal
-    bit 13-16: is castle or promotion
+    bit 13-16: is castle or promotion enum
    */
   int count;
 } MoveList;
@@ -65,6 +67,11 @@ static void emit(const Boardstate *pos, MoveList *list, int from,
     int to = pop_lsb(&targets);
     add_move(list, from, to, ((1ULL << to) & enemy) ? CAPTURE : QUIET);
   }
+}
+
+static void add_promotions(MoveList *list, int from, int to, int capture) {
+  for (int f = PROMO_N; f <= PROMO_Q; f++)
+    add_move(list, from, to, f + (capture ? 4 : 0));
 }
 
 int is_square_attacked(const Boardstate *pos, int sq, int by) {
@@ -112,9 +119,14 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
     emit(pos, list, from, queen_from(from, pos->all) & ~pos->occupied[us]);
   }
   // pawns
+
   Bitboard pawns = pos->pieces[us][PAWN];
-  Bitboard empty = ~pos->all, single, dbl, promo_rank;
-  int up;
+  Bitboard empty = ~pos->all;
+  Bitboard promo_rank = (us == WHITE) ? ROW_8 : ROW_1;
+  int up = (us == WHITE) ? 8 : -8;
+
+  Bitboard single, dbl;
+
   if (us == WHITE) {
     single = (pawns << 8) & empty;
     dbl = ((single & ROW_3) << 8) & empty; // computed before popping
@@ -136,5 +148,21 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
   while (dbl) {
     int to = pop_lsb(&dbl);
     add_move(list, to - 2 * up, to, DOUBLE_PUSH);
+  }
+  while (pawns) {
+    int from = pop_lsb(&pawns);
+    Bitboard atk = pawn_attacks(1ULL << from, us);
+    Bitboard caps = atk & pos->occupied[them];
+    while (caps) {
+      int to = pop_lsb(&caps);
+      if ((1ULL << to) & promo_rank)
+        add_promotions(list, from, to, 1);
+      else
+        add_move(list, from, to, CAPTURE);
+    }
+    // en passant this is ugly
+    if (pos->en_passant_square != NO_EP &&
+        (atk & (1ULL << pos->en_passant_square)))
+      add_move(list, from, pos->en_passant_square, EP_CAPTURE);
   }
 }

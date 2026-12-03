@@ -9,8 +9,8 @@ Written according to UCI standards
 - [x] FEN loading (`from_fen`)
 - [x] FEN output (`to_fen`)
 - [x] Attack generation for all pieces (`attacks.c`)
-- [ ] Legal move generation
-  - [ ] En Passant
+- [x] Legal move generation
+  - [x] En Passant
   - [ ] Castling
   - [ ] Promotion
 - [ ] UCI interface
