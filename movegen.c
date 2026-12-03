@@ -1,6 +1,7 @@
 #include "attacks.h"
 #include "board.h"
 #include "types.h"
+#include <filesystem>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -9,7 +10,9 @@ typedef uint16_t Move;
 #define FROM(m) ((m) & 63)
 #define TO(m) (((m) >> 6) & 63)
 #define FLAGS(m) ((m) >> 12)
-// fits in the last 6 bytes of 'moves'
+
+// VVV flags
+
 enum {
   QUIET = 0,
   DOUBLE_PUSH = 1,
@@ -36,14 +39,34 @@ typedef struct {
   int count;
 } MoveList;
 
+static inline void add_move(MoveList *list, int from, int to, int flags) {
+  list->moves[list->count++] = MOVE(from, to, flags);
+}
+
+// TODO: migrate multiple uint8_t together. side 1b, ep_sq 6b
 typedef struct {
   Bitboard pieces[2][6];    // every bitboard
   Bitboard occupied[2];     // all white pieces, and all place pieces
   Bitboard all;             // global occupancy
-  bool side;                // the side moving
+  int8_t side;              // the side moving
   int8_t en_passant_square; // pretty descriptive
   enum { WK = 1, WQ = 2, BK = 4, BQ = 8 }; // queenside or kingside rook
   uint8_t castle; // could be squished smaller but that would overcomplicate
   int halfmove, fullmove; // halfmove is one thing, 'e5pe6' but a fullmove is
                           // both sides moves together, stupid distinction
 } Boardstate;
+
+// turns the attacked pieces into a series of moves to go into movelist
+static void emit(const Boardstate *pos, MoveList *list, int from,
+                 Bitboard targets) {
+  Bitboard enemy =
+      pos->occupied[!pos->side]; // -> accesses a member variable from a struct
+                                 // instead of doing (*pos).side, different
+                                 // syntax to other languages bc i like this
+  whlie(targets) {
+    int to = pop_lsb(&targets);
+    add_move(list, from, to, ((1ULL << to) & enemy) ? CAPTURE : QUIET);
+  }
+}
+
+int generate_moves(const Boardstate *pos, MoveList *list) {}

@@ -64,7 +64,7 @@ Bitboard bishop_from(int sq, Bitboard occ);
 /** @copydoc rook_from */
 Bitboard queen_from(int sq, Bitboard occ);
 
-/** Returns the index of the lowest set bit and clears it. `*b` must be nonzero. */
+/** Returns the index of the lowest bit and removes it, does not test for nonzero bitboards */
 static inline int pop_lsb(Bitboard *b) {
   int sq = __builtin_ctzll(*b);
   *b &= *b - 1;
