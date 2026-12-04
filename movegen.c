@@ -211,14 +211,6 @@ void make_move(Boardstate *pos, Move m) {
   if (us == BLACK)
     pos->fullmove++;
   pos->side = them;
-
-  // resync stored occupancy
-  pos->occupied[WHITE] = pos->occupied[BLACK] = 0;
-  for (int p = 0; p < 6; p++) {
-    pos->occupied[WHITE] |= pos->pieces[WHITE][p];
-    pos->occupied[BLACK] |= pos->pieces[BLACK][p];
-  }
-  pos->all = pos->occupied[WHITE] | pos->occupied[BLACK];
 }
 
 void generate_legal(const Boardstate *pos, MoveList *out) {

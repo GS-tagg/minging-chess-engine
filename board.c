@@ -14,24 +14,32 @@ Bitboard pieces[2][6] = {0};
 /**
  * Adds a piece to a player's bitboard.
  *
- * @param color Player colour (WHITE or BLACK).
+ * @param pos   The gamestate
+ * @param colour Player colour (WHITE or BLACK).
  * @param piece Piece type (PAWN through KING).
  * @param sq    Board square (0-63).
  */
 void add_piece(Boardstate *pos, int colour, int piece, int sq) {
-  pos->pieces[colour][piece] |= 1ULL << sq;
+  Bitboard bit = 1ULL << sq;
+  pos->pieces[colour][piece] |= bit;
+  pos->occupied[colour] |= bit;
+  pos->all |= bit;
 }
+
 /**
  * Removes a piece from a given bitboard
-
- * @param color Player colour (WHITE or BLACK).
+ *
+ * @param pos   The gamestate
+ * @param colour Player colour (WHITE or BLACK).
  * @param piece Piece type (PAWN through KING).
  * @param sq    Board square (0-63).
  */
 void remove_piece(Boardstate *pos, int colour, int piece, int sq) {
-  pos->pieces[colour][piece] &= ~(1ULL << sq); // note the ~
+  Bitboard bit = 1ULL << sq;
+  pos->pieces[colour][piece] &= ~bit;
+  pos->occupied[colour] &= ~bit;
+  pos->all &= ~bit;
 }
-
 /**
  *Gets the piece on a given square
  * @param sq Board square (0-63)
@@ -48,12 +56,12 @@ int piece_on(const Boardstate *pos, int sq) {
 /**
  * Converts a FEN notation string to a board state
  *
- * @param pos The board state to fill in. // VVVnew
+ * @param pos The board state to fill in.
  * @param fenboard The imported Fen string.
  */
-int from_fen(Boardstate *pos, const char *fenboard) { // VVVnew
+int from_fen(Boardstate *pos, const char *fenboard) {
   int sq = 0;                  // square number, zero based
-  memset(pos, 0, sizeof *pos); // clears board within boards bounds2 // VVVnew
+  memset(pos, 0, sizeof *pos); // clears board within board
   // VVVnew
   pos->ep_square = NO_EP;
   pos->side = WHITE;
@@ -65,8 +73,8 @@ int from_fen(Boardstate *pos, const char *fenboard) { // VVVnew
     char c = fenboard[i];
 
     if (c == ' ') {
-      rest = i; // VVVnew
-      break;    // end of the piece placement in fen
+      rest = i;
+      break; // end of the piece placement in fen
     }
     if (c == '/')
       continue; // dont need so iterate any more
@@ -108,20 +116,17 @@ int from_fen(Boardstate *pos, const char *fenboard) { // VVVnew
     // ^56 places it where fen expects bc fen is a8 based(fuck you)
     if (sq > 63)
       return 1;
-    add_piece(pos, colour, piece, sq ^ 56); // VVVnew
+    add_piece(pos, colour, piece, sq ^ 56);
     sq++;
   }
 
-  if (sq != 64) // are all squares done? // VVVnew
+  if (sq != 64) // are all squares done?
     return 1;
 
-  // VVVnew
   // exactly one king per side, movegen pops the king once
   if (__builtin_popcountll(pos->pieces[WHITE][KING]) != 1 ||
       __builtin_popcountll(pos->pieces[BLACK][KING]) != 1)
     return 1;
-
-  // VVVnew
   // side to move, castling rights, en passant square, move counters.
   // these are optional so a placement-only fen still loads
   if (rest < (int)strlen(fenboard)) {
@@ -180,14 +185,14 @@ int from_fen(Boardstate *pos, const char *fenboard) { // VVVnew
   }
   pos->all = pos->occupied[WHITE] | pos->occupied[BLACK];
 
-  return 0; // VVVnew
+  return 0;
 }
 /**
  * Returns the board state using FEN notation
  *
- * @param pos The board state to convert. // VVVnew
+ * @param pos The board state to convert.
  */
-const char *to_fen(const Boardstate *pos) { // VVVnew
+const char *to_fen(const Boardstate *pos) {
   int pointer = 0;
   const char piece_chars[] = "pnbrqk"; // pieces
   static char fen[128]; // 128 is larger than the max fen size, i sstatic to

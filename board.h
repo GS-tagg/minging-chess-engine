@@ -17,6 +17,7 @@ typedef struct {
   uint8_t side;         // WHITE or BLACK
   uint8_t castling;     // WK | WQ | BK | BQ bits
   uint8_t ep_square;    // NO_EP when unavailable
+  int8_t board[64];     // piece type on each square, -1 if empty
   int halfmove, fullmove;
 } Boardstate;
 
