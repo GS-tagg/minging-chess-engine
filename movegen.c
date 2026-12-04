@@ -1,8 +1,11 @@
-#include "attacks.h"
 #include "movegen.h"
+#include "attacks.h"
+#include "board.h"
 #include "types.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 // inline for performance, doesnt check for out of bounds
 static inline void add_move(MoveList *list, int from, int to, int flags) {
@@ -38,7 +41,7 @@ int is_square_attacked(const Boardstate *pos, int sq, int by) {
 static uint8_t castle_mask[64];
 static bool castle_mask_initialized;
 
-static void init_castle_mask(void) {
+void init_castle_mask(void) {
   for (int i = 0; i < 64; i++)
     castle_mask[i] = 15;
   castle_mask[0] = 15 & ~WQ;         // a1
@@ -58,6 +61,7 @@ uint8_t castle_rights_after_move(uint8_t rights, int from, int to) {
 
 // generates all moves, regardless of legality
 void generate_moves(const Boardstate *pos, MoveList *list) {
+  list->count = 0;
   int us = pos->side; // WHITE (0) or BLACK (1)
   int them = !us;     // the opponent
 
@@ -136,36 +140,96 @@ void generate_moves(const Boardstate *pos, MoveList *list) {
         add_move(list, from, to, CAPTURE);
     }
     // en passant this is ugly
-    if (pos->en_passant_square != NO_EP &&
-        (atk & (1ULL << pos->en_passant_square)))
-      add_move(list, from, pos->en_passant_square, EP_CAPTURE);
+    if (pos->ep_square != NO_EP && (atk & (1ULL << pos->ep_square)))
+      add_move(list, from, pos->ep_square, EP_CAPTURE);
   }
   if (us == WHITE) {
-    if ((pos->castle & WK) && !(pos->all & ((1ULL << 5) | (1ULL << 6))) &&
+    if ((pos->castling & WK) && !(pos->all & ((1ULL << 5) | (1ULL << 6))) &&
         !is_square_attacked(pos, 4, BLACK) &&
         !is_square_attacked(pos, 5, BLACK) &&
         !is_square_attacked(pos, 6, BLACK))
       add_move(list, 4, 6, KING_CASTLE);
 
-    if ((pos->castle & WQ) &&
+    if ((pos->castling & WQ) &&
         !(pos->all & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))) &&
         !is_square_attacked(pos, 4, BLACK) &&
         !is_square_attacked(pos, 3, BLACK) &&
         !is_square_attacked(pos, 2, BLACK))
       add_move(list, 4, 2, QUEEN_CASTLE);
   } else {
-    if ((pos->castle & BK) &&
-        !(pos->all & ((1ULL << 61) | (1ULL << 62))) &&
+    if ((pos->castling & BK) && !(pos->all & ((1ULL << 61) | (1ULL << 62))) &&
         !is_square_attacked(pos, 60, WHITE) &&
         !is_square_attacked(pos, 61, WHITE) &&
         !is_square_attacked(pos, 62, WHITE))
       add_move(list, 60, 62, KING_CASTLE);
 
-    if ((pos->castle & BQ) &&
+    if ((pos->castling & BQ) &&
         !(pos->all & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))) &&
         !is_square_attacked(pos, 60, WHITE) &&
         !is_square_attacked(pos, 59, WHITE) &&
         !is_square_attacked(pos, 58, WHITE))
       add_move(list, 60, 58, QUEEN_CASTLE);
+  }
+}
+
+void make_move(Boardstate *pos, Move m) {
+  int from = FROM(m), to = TO(m), flags = FLAGS(m);
+  int us = pos->side, them = !us;
+  int piece = piece_on(pos, from);
+  if (piece == -1) {
+    fprintf(stderr, "no piece on from: %s move %d->%d flags %d\n", to_fen(pos),
+            from, to, flags);
+    abort();
+  }
+  if (flags == EP_CAPTURE)
+    remove_piece(pos, them, PAWN, us == WHITE ? to - 8 : to + 8);
+  else if (flags & 4)
+    remove_piece(pos, them, piece_on(pos, to), to);
+
+  remove_piece(pos, us, piece, from);
+  if (flags & 8) // promotion: N,B,R,Q = flags & 3
+    add_piece(pos, us, (flags & 3) + KNIGHT, to);
+  else
+    add_piece(pos, us, piece, to);
+
+  if (flags == KING_CASTLE) {
+    remove_piece(pos, us, ROOK, to + 1);
+    add_piece(pos, us, ROOK, to - 1);
+  }
+  if (flags == QUEEN_CASTLE) {
+    remove_piece(pos, us, ROOK, to - 2);
+    add_piece(pos, us, ROOK, to + 1);
+  }
+
+  pos->ep_square = (flags == DOUBLE_PUSH) ? (from + to) / 2 : NO_EP;
+  pos->castling &= castle_mask[from] & castle_mask[to];
+
+  pos->ep_square = (flags == DOUBLE_PUSH) ? (from + to) / 2 : NO_EP;
+  pos->castling &= castle_mask[from] & castle_mask[to];
+
+  pos->halfmove = (piece == PAWN || (flags & 4)) ? 0 : pos->halfmove + 1;
+  if (us == BLACK)
+    pos->fullmove++;
+  pos->side = them;
+
+  // resync stored occupancy
+  pos->occupied[WHITE] = pos->occupied[BLACK] = 0;
+  for (int p = 0; p < 6; p++) {
+    pos->occupied[WHITE] |= pos->pieces[WHITE][p];
+    pos->occupied[BLACK] |= pos->pieces[BLACK][p];
+  }
+  pos->all = pos->occupied[WHITE] | pos->occupied[BLACK];
+}
+
+void generate_legal(const Boardstate *pos, MoveList *out) {
+  MoveList pseudo_legal;
+  generate_moves(pos, &pseudo_legal);
+  out->count = 0;
+  for (int i = 0; i < pseudo_legal.count; i++) {
+    Boardstate next = *pos;
+    make_move(&next, pseudo_legal.moves[i]);
+    int ksq = __builtin_ctzll(next.pieces[pos->side][KING]);
+    if (!is_square_attacked(&next, ksq, !pos->side))
+      out->moves[out->count++] = pseudo_legal.moves[i];
   }
 }
