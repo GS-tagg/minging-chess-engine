@@ -23,7 +23,7 @@ All listed below are planned additions to the engine.
 
   - [x] Promotion
 
-- [x] UCI interface
+- [ ] UCI interface
 
 - [ ] Search
 
@@ -72,18 +72,6 @@ All listed below are planned additions to the engine.
     - [ ] Check extensions
 
     - [ ] Time management
-
-  - [ ] Search diagnostics
-
-    - [ ] Nodes searched
-
-    - [ ] Nodes per second
-
-    - [ ] Effective branching factor
-
-    - [ ] Transposition table hit rate
-
-    - [ ] Principal variation output
 
 - [ ] Evaluation
 
@@ -190,6 +178,18 @@ All listed below are planned additions to the engine.
   - [ ] Engine configuration options
 
   - [ ] Save and load engine settings(likely unnecessary)
+  
+  - [ ] Search diagnostics
+
+    - [ ] Nodes searched
+
+    - [ ] Nodes per second
+
+    - [ ] Effective branching factor
+
+    - [ ] Transposition table hit rate
+
+    - [ ] Principal variation output
 
 ## Build
  
