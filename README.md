@@ -25,7 +25,7 @@ All listed below are planned additions to the engine.
 
 - [ ] UCI interface
 
-- [ ] Search
+- [x] Search
 
   - [ ] Search strategies
 
@@ -73,6 +73,18 @@ All listed below are planned additions to the engine.
 
     - [ ] Time management
 
+  - [ ] Search diagnostics
+
+    - [x] Nodes searched
+
+    - [ ] Nodes per second
+
+    - [ ] Effective branching factor
+
+    - [ ] Transposition table hit rate
+
+    - [ ] Principal variation output
+	
 - [ ] Evaluation
 
   - [ ] Material count
@@ -224,3 +236,4 @@ In the process of making this engine the following sources have been indispensab
 - [Sebastian Lague](https://www.youtube.com/@SebastianLague)'s series on making and refining chess engines.
 - The [Chess Programming wiki](https://www.chessprogramming.org) for their amazing documentation and helpful tutorials.
 - [Bartek Spitza](https://www.youtube.com/@BartekSpitza)'s video on the mechanics and lower level concepts of building a chess engine.
+- [Code Monkey King](https://www.youtube.com/@chessprogramming591)'s videos on chess programming
